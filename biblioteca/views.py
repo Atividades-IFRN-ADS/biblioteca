@@ -1,3 +1,4 @@
+from django.contrib.auth.mixins import LoginRequiredMixin
 from django.urls import reverse, reverse_lazy
 from django.views.generic import (
     CreateView,
@@ -12,7 +13,11 @@ from .forms import AuthorForm, BookForm
 from .models import Author, Book
 
 
-class BookListView(ListView):
+class LibraryLoginRequiredMixin(LoginRequiredMixin):
+    login_url = reverse_lazy("login")
+
+
+class BookListView(LibraryLoginRequiredMixin, ListView):
     model = Book
     template_name = "biblioteca/lista_livros.html"
     context_object_name = "livros"
@@ -28,7 +33,7 @@ class BookListView(ListView):
         return context
 
 
-class AuthorDetailView(DetailView):
+class AuthorDetailView(LibraryLoginRequiredMixin, DetailView):
     model = Author
     template_name = "biblioteca/author_detail.html"
     context_object_name = "author"
@@ -37,7 +42,7 @@ class AuthorDetailView(DetailView):
         return Author.objects.prefetch_related("books")
 
 
-class AuthorCreateView(CreateView):
+class AuthorCreateView(LibraryLoginRequiredMixin, CreateView):
     form_class = AuthorForm
     template_name = "biblioteca/author_form.html"
     context_object_name = "author"
@@ -47,7 +52,7 @@ class AuthorCreateView(CreateView):
         return reverse("author_detail", kwargs={"pk": self.object.pk})
 
 
-class BookFormMixin:
+class BookFormMixin(LibraryLoginRequiredMixin):
     form_class = BookForm
     template_name = "biblioteca/book_form.html"
     context_object_name = "book"
@@ -59,6 +64,14 @@ class BookFormMixin:
             return self.success_url
         return reverse("author_detail", kwargs={"pk": author.pk})
 
+    def get_queryset(self):
+        return Book.objects.filter(registered_by=self.request.user)
+
+    def form_valid(self, form):
+        if not form.instance.pk:
+            form.instance.registered_by = self.request.user
+        return super().form_valid(form)
+
 
 class BookCreateView(BookFormMixin, CreateView):
     pass
@@ -68,14 +81,17 @@ class BookUpdateView(BookFormMixin, UpdateView):
     model = Book
 
 
-class BookDeleteView(DeleteView):
+class BookDeleteView(LibraryLoginRequiredMixin, DeleteView):
     model = Book
     template_name = "biblioteca/livro_confirm_delete.html"
     context_object_name = "livro"
     success_url = reverse_lazy("listar_livros")
 
+    def get_queryset(self):
+        return Book.objects.filter(registered_by=self.request.user)
 
-class AboutView(TemplateView):
+
+class AboutView(LibraryLoginRequiredMixin, TemplateView):
     template_name = "biblioteca/sobre.html"
 
     def get_context_data(self, **kwargs):

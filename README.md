@@ -80,3 +80,9 @@ As views usam `ListView`, `DetailView`, `CreateView`, `UpdateView`, `DeleteView`
 
 **d) CBVs:** a vantagem é reutilizar fluxo pronto de CRUD e reduzir código repetido; a desvantagem é que a lógica pode ficar menos evidente quando precisa fugir do comportamento padrão. Uma FBV ainda é boa para fluxo curto ou muito específico, com poucas etapas e regra que não se encaixa nos mixins genéricos.
 
+
+## Autenticação e autorização
+
+O app `users` usa um usuário personalizado baseado em `AbstractUser`. O e-mail é obrigatório, único e substitui o username como identificador de login. `LoginView`, `LogoutView` e `UserCreationForm` atendem login, saída e cadastro. Após login, o redirecionamento vai para a lista de livros; após logout, para `/login/`.
+
+As views da biblioteca usam `LoginRequiredMixin`; visitantes são enviados para login. Cada livro recebe `registered_by` no momento da criação. A edição e a exclusão filtram os livros pelo usuário autenticado, então outro usuário recebe 404 e não consegue alterar o registro. Livros antigos sem responsável conhecido permanecem sem proprietário e não podem ser editados ou excluídos pela interface.

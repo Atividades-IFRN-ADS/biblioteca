@@ -5,6 +5,7 @@ from django.core.validators import (
     MinValueValidator,
     RegexValidator,
 )
+from django.conf import settings
 from django.db import models
 
 from .validators import validar_ano_publicacao, validar_tamanho_arquivo
@@ -80,6 +81,13 @@ class Book(models.Model):
                 message="A capa deve ser uma imagem JPG, JPEG ou PNG.",
             ),
         ],
+    )
+    registered_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="registered_books",
+        null=True,
+        blank=True,
     )
 
     class Meta:
